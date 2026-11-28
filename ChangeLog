@@ -1,3 +1,10 @@
+Rust port (unreleased)
+    Rewrote the filter in Rust and added a macOS package.
+    Added 63 printer models reported working on the upstream issue tracker.
+    Output change: simplex pages now send ESC&l0S, so printers that kept
+      duplexing after an earlier duplex job print single-sided again
+      (pdewacht/brlaser#100, #169, #212).
+
 brlaser v6 (2019-09-22)
     Added support for some more Brother HL-series printers. These printers
       had glitched output in earlier releases.

@@ -128,9 +128,11 @@ impl<W: Write> Job<W> {
         o.write_all(b"\x1bE")?;
         write!(o, "\x1b&l{}X", p.num_copies.max(1))?;
 
-        if p.duplex {
-            o.write_all(b"\x1b&l2S")?;
-        }
+        // Always state the duplex mode. Some printers (HL-L2350DW,
+        // DCP-L2510D) otherwise keep duplexing after an earlier duplex job,
+        // printing garbage on the back of every sheet. Brother's own driver
+        // sends ESC&l0S too. Upstream C++ sends nothing for simplex.
+        o.write_all(if p.duplex { b"\x1b&l2S" } else { b"\x1b&l0S" })?;
         Ok(())
     }
 
@@ -264,14 +266,18 @@ mod tests {
     }
 
     #[test]
-    fn simplex_pages_have_no_duplex_command() {
+    fn simplex_pages_send_simplex_command() {
         let mut j = Job::new(Vec::new(), b"s");
         j.encode_page(&page(false), 1, 4, |b| {
             b.fill(1);
             true
         })
         .unwrap();
-        assert_eq!(count(&j.finish().unwrap(), b"\x1b&l2S"), 0);
+        let out = j.finish().unwrap();
+        assert_eq!(count(&out, b"\x1b&l2S"), 0);
+        assert_eq!(count(&out, b"\x1b&l0S"), 1);
+        let header_end = out.windows(8).position(|w| w == b"\x1b*b1030m").unwrap();
+        assert!(out[..header_end].ends_with(b"\x1bE\x1b&l1X\x1b&l0S"));
     }
 
     #[test]
@@ -287,5 +293,6 @@ mod tests {
         let out = j.finish().unwrap();
         assert_eq!(count(&out, b"@PJL ENTER LANGUAGE = PCL"), 3);
         assert_eq!(count(&out, b"\x1b&l2S"), 1);
+        assert_eq!(count(&out, b"\x1b&l0S"), 2);
     }
 }

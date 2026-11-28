@@ -1,0 +1,13 @@
+diff --git a/src/job.cc b/src/job.cc
+index 9212e65..fa6fb43 100644
+--- a/src/job.cc
++++ b/src/job.cc
+@@ -80,6 +80,8 @@ void job::write_page_header() {
+ 
+   if (page_params_.duplex) {
+     fputs("\033&l2S", out_);
++  } else {
++    fputs("\033&l0S", out_);
+   }
+ }
+ 

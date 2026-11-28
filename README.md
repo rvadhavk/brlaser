@@ -4,7 +4,8 @@ brlaser: Brother laser printer driver (Rust port, macOS ready)
 brlaser is a CUPS driver for Brother laser printers. This fork is a Rust
 rewrite of [pdewacht/brlaser](https://github.com/pdewacht/brlaser), packaged
 so it can be installed on macOS as a small alternative to Brother's official
-driver. It produces byte-for-byte the same printer data as the C++ original.
+driver. It produces the same printer data as the C++ original, byte for
+byte, except for a few deliberate fixes listed in the ChangeLog.
 
 Although most Brother printers support a standard printer language
 such as PCL or PostScript, not all do. If you have a monochrome
@@ -199,6 +200,9 @@ The code is laid out like the original:
 `tests/golden.rs` checks the filter against output recorded from the C++
 driver. `tools/compare-with-upstream.sh` builds the C++ driver and compares
 the two on randomly generated rasters (needs cmake and libcups headers).
+Where this fork deliberately prints something different, a patch in
+`tools/upstream-patches/` teaches the C++ driver the same change before the
+comparison, so every other byte is still checked.
 
 
 Copyright
