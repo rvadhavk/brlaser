@@ -136,7 +136,7 @@ Download `brlaser-<version>.pkg` from the
 [releases page](../../releases) (or from the `brlaser-macos-pkg` artifact of
 the latest CI run) and install it:
 
-    sudo installer -pkg brlaser-6.0.0.pkg -target /
+    sudo installer -pkg brlaser-6.0.1.pkg -target /
 
 The package is not signed, so double-clicking it shows an "unidentified
 developer" warning; use the command above, or right-click the file and pick
@@ -151,7 +151,7 @@ The package installs only:
 
 * `/Library/Printers/brlaser/filter/rastertobrlaser` (the CUPS filter, a
   universal binary for Apple Silicon and Intel Macs)
-* `/Library/Printers/PPDs/Contents/Resources/brlaser/*.ppd.gz` (one PPD per
+* `/Library/Printers/PPDs/Contents/Resources/brlaser-*.ppd.gz` (one PPD per
   printer model)
 
 If 1200 dpi pages come out twice too large, or not at all, try the other

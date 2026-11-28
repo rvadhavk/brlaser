@@ -40,6 +40,12 @@ jobs:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
       - run: macos/build-pkg.sh
       - run: lipo -info target/aarch64-apple-darwin/release/rastertobrlaser
+      # macOS CUPS only finds PPDs directly in Resources, not in subfolders.
+      - name: Check PPD install location
+        run: |
+          pkgutil --payload-files dist/*.pkg > files.txt
+          grep -qx './Library/Printers/PPDs/Contents/Resources/brlaser-brl2320d.ppd.gz' files.txt
+          ! grep -q '^./Library/Printers/PPDs/Contents/Resources/[^/]*/' files.txt
       - uses: actions/upload-artifact@v4
         with:
           name: brlaser-macos-pkg

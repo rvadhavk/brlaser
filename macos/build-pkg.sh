@@ -16,8 +16,11 @@ done
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 root="$stage/root"
-mkdir -p "$root/Library/Printers/brlaser/filter" \
-         "$root/Library/Printers/PPDs/Contents/Resources/brlaser"
+# The PPDs must sit directly in Resources: on macOS, cups-driverd does not
+# look in subdirectories there, so a brlaser/ folder would be invisible to
+# Add Printer. The brlaser- prefix keeps them apart from other drivers' PPDs.
+ppd_dir="$root/Library/Printers/PPDs/Contents/Resources"
+mkdir -p "$root/Library/Printers/brlaser/filter" "$ppd_dir"
 lipo -create -output "$root/Library/Printers/brlaser/filter/rastertobrlaser" \
   target/aarch64-apple-darwin/release/rastertobrlaser \
   target/x86_64-apple-darwin/release/rastertobrlaser
@@ -27,9 +30,9 @@ if [ -n "${CODESIGN_IDENTITY:-}" ]; then
     "$root/Library/Printers/brlaser/filter/rastertobrlaser"
 fi
 for p in macos/ppd/*.ppd; do
-  gzip -9 -n -c "$p" > "$root/Library/Printers/PPDs/Contents/Resources/brlaser/$(basename "$p").gz"
+  gzip -9 -n -c "$p" > "$ppd_dir/brlaser-$(basename "$p").gz"
 done
-chmod 644 "$root"/Library/Printers/PPDs/Contents/Resources/brlaser/*
+chmod 644 "$ppd_dir"/brlaser-*.ppd.gz
 
 mkdir -p dist
 pkgbuild --root "$root" \
