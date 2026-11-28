@@ -13,7 +13,7 @@ rust="$here/target/release/rastertobrlaser"
 
 if [ ! -x "$work/build/rastertobrlaser" ]; then
   git clone -q https://github.com/pdewacht/brlaser "$work/upstream"
-  cmake -S "$work/upstream" -B "$work/build" -DCMAKE_BUILD_TYPE=Release >/dev/null
+  cmake -S "$work/upstream" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >/dev/null
   cmake --build "$work/build" --target rastertobrlaser >/dev/null
 fi
 cpp="$work/build/rastertobrlaser"
