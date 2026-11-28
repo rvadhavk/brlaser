@@ -154,6 +154,12 @@ The package installs only:
 * `/Library/Printers/PPDs/Contents/Resources/brlaser/*.ppd.gz` (one PPD per
   printer model)
 
+If 1200 dpi pages come out twice too large, or not at all, try the other
+setting of the "1200 DPI mode" option (in the printer's Options & Supplies,
+or `lpadmin -p QUEUE -o brlaser1200Mode=Native` / `=Legacy`). L-series
+models default to Native, older models to Legacy. Please open an issue if
+your model needs the other default.
+
 Run `macos/uninstall.sh` to remove it again.
 
 ### Building on macOS

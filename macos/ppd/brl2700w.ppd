@@ -116,6 +116,12 @@
 *brlaserEconomode False/Off: "<</cupsInteger10 0>>setpagedevice"
 *brlaserEconomode True/On: "<</cupsInteger10 1>>setpagedevice"
 *CloseUI: *brlaserEconomode
+*OpenUI *brlaser1200Mode/1200 DPI mode: PickOne
+*OrderDependency: 10 AnySetup *brlaser1200Mode
+*Defaultbrlaser1200Mode: Native
+*brlaser1200Mode Legacy/Upscaled 600 DPI (older models): "<</cupsInteger13 0>>setpagedevice"
+*brlaser1200Mode Native/Native 1200 DPI (L-series models): "<</cupsInteger13 1>>setpagedevice"
+*CloseUI: *brlaser1200Mode
 *OpenUI *Duplex/2-Sided Printing: PickOne
 *OrderDependency: 10 AnySetup *Duplex
 *DefaultDuplex: None
@@ -159,4 +165,4 @@
 *Font Times-Roman: Standard "(1.05)" Standard ROM
 *Font ZapfChancery-MediumItalic: Standard "(1.05)" Standard ROM
 *Font ZapfDingbats: Special "(001.005)" Special ROM
-*% End of brl2700w.ppd, 08524 bytes.
+*% End of brl2700w.ppd, 08866 bytes.

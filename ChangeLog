@@ -4,6 +4,10 @@ Rust port (unreleased)
     Output change: simplex pages now send ESC&l0S, so printers that kept
       duplexing after an earlier duplex job print single-sided again
       (pdewacht/brlaser#100, #169, #212).
+    Output change: new "1200 DPI mode" PPD option. L-series models (HL-L,
+      DCP-L, MFC-L) now default to sending RESOLUTION = 1200 at 1200 dpi,
+      which fixes pages printing twice too large (pdewacht/brlaser#75,
+      #224). Older models keep the original RESOLUTION = 600.
 
 brlaser v6 (2019-09-22)
     Added support for some more Brother HL-series printers. These printers

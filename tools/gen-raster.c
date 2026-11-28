@@ -23,6 +23,7 @@ int main(int argc,char**argv){
     h.cupsColorSpace=CUPS_CSPACE_K; h.cupsColorOrder=CUPS_ORDER_CHUNKED; h.cupsNumColors=1;
     h.NumCopies=rnd()%4; h.Duplex=rnd()%2; h.MediaPosition=rnd()%8;
     h.cupsInteger[10]=rnd()%2;
+    h.cupsInteger[13]=rnd()%3;
     if (rnd()%3==0 && p>0) { /* keep params same as before sometimes */ }
     strcpy(h.MediaType,types[rnd()%5]); strcpy(h.cupsPageSizeName,sizes[rnd()%8]);
     if (mode==3 && rnd()%2) h.cupsNumColors=0;

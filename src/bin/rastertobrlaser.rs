@@ -90,6 +90,8 @@ fn build_page_params(h: &PageHeader) -> PageParams {
         num_copies: h.num_copies as i32,
         resolution: h.hw_resolution[0] as i32,
         economode: h.cups_integer[10] != 0,
+        // brlaser1200Mode in the PPD; old PPDs leave it 0.
+        native_1200: h.cups_integer[13] == 1,
         mediatype: h.media_type.clone(),
         duplex: h.duplex != 0,
         sourcetray: sourcetray.as_bytes().to_vec(),

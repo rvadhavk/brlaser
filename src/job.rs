@@ -30,6 +30,11 @@ pub struct PageParams {
     pub resolution: i32,
     pub duplex: bool,
     pub economode: bool,
+    /// How to ask for 1200 dpi: false sends RESOLUTION = 600 with
+    /// RAS1200MODE (what upstream always did, right for older models);
+    /// true sends RESOLUTION = 1200, which newer L-series printers need or
+    /// they print the page twice too large.
+    pub native_1200: bool,
     pub sourcetray: Vec<u8>,
     pub mediatype: Vec<u8>,
     pub papersize: Vec<u8>,
@@ -103,7 +108,11 @@ impl<W: Write> Job<W> {
             writeln!(o, "@PJL SET RESOLUTION = {}", p.resolution)?;
         } else {
             o.write_all(b"@PJL SET RAS1200MODE = TRUE\n")?;
-            o.write_all(b"@PJL SET RESOLUTION = 600\n")?;
+            if p.native_1200 {
+                o.write_all(b"@PJL SET RESOLUTION = 1200\n")?;
+            } else {
+                o.write_all(b"@PJL SET RESOLUTION = 600\n")?;
+            }
         }
         writeln!(
             o,
@@ -278,6 +287,45 @@ mod tests {
         assert_eq!(count(&out, b"\x1b&l0S"), 1);
         let header_end = out.windows(8).position(|w| w == b"\x1b*b1030m").unwrap();
         assert!(out[..header_end].ends_with(b"\x1bE\x1b&l1X\x1b&l0S"));
+    }
+
+    #[test]
+    fn resolution_1200_modes() {
+        for (native, expect) in [
+            (false, &b"RESOLUTION = 600\n"[..]),
+            (true, b"RESOLUTION = 1200\n"),
+        ] {
+            let mut j = Job::new(Vec::new(), b"r");
+            let p = PageParams {
+                resolution: 1200,
+                native_1200: native,
+                ..page(false)
+            };
+            j.encode_page(&p, 1, 4, |b| {
+                b.fill(1);
+                true
+            })
+            .unwrap();
+            let out = j.finish().unwrap();
+            assert_eq!(count(&out, b"@PJL SET RAS1200MODE = TRUE\n"), 1);
+            assert_eq!(count(&out, expect), 1);
+        }
+        // The flag has no effect at other resolutions.
+        let mut j = Job::new(Vec::new(), b"r");
+        let p = PageParams {
+            native_1200: true,
+            ..page(false)
+        };
+        j.encode_page(&p, 1, 4, |b| {
+            b.fill(1);
+            true
+        })
+        .unwrap();
+        let out = j.finish().unwrap();
+        assert_eq!(
+            count(&out, b"RAS1200MODE = FALSE\n@PJL SET RESOLUTION = 600\n"),
+            1
+        );
     }
 
     #[test]
