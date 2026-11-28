@@ -1,3 +1,9 @@
+Rust port 6.0.1 (unreleased)
+    macOS: install the PPDs directly in
+      /Library/Printers/PPDs/Contents/Resources. 6.0.0 put them in a
+      subdirectory, which macOS CUPS doesn't search, so no brlaser driver
+      showed up in Add Printer.
+
 Rust port (unreleased)
     Rewrote the filter in Rust and added a macOS package.
     Added 63 printer models reported working on the upstream issue tracker.

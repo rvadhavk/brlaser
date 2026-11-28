@@ -3,4 +3,6 @@
 chown -R root:wheel /Library/Printers/brlaser
 chmod 755 /Library/Printers/brlaser /Library/Printers/brlaser/filter \
           /Library/Printers/brlaser/filter/rastertobrlaser
+# 6.0.0 put the PPDs in a subdirectory that macOS CUPS never reads.
+rm -rf /Library/Printers/PPDs/Contents/Resources/brlaser
 exit 0
