@@ -29,6 +29,10 @@ jobs:
   macos-pkg:
     needs: test
     runs-on: macos-latest
+    permissions:
+      # softprops/action-gh-release needs to create the release and upload
+      # the .pkg; the default token on new repositories is read-only.
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
