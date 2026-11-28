@@ -1,7 +1,10 @@
-brlaser: Brother laser printer driver
-=====================================
+brlaser: Brother laser printer driver (Rust port, macOS ready)
+==============================================================
 
-brlaser is a CUPS driver for Brother laser printers.
+brlaser is a CUPS driver for Brother laser printers. This fork is a Rust
+rewrite of [pdewacht/brlaser](https://github.com/pdewacht/brlaser), packaged
+so it can be installed on macOS as a small alternative to Brother's official
+driver. It produces byte-for-byte the same printer data as the C++ original.
 
 Although most Brother printers support a standard printer language
 such as PCL or PostScript, not all do. If you have a monochrome
@@ -61,43 +64,84 @@ output of this command:
 Then I'll be able to add a proper entry for your printer.
 
 
-Installation
-------------
+Installation on macOS
+---------------------
 
-Some operating systems already ship this driver. This is the case for
-at least Debian, Gentoo, Ubuntu, Raspbian, openSUSE, NixOS, Arch Linux 
-and Guix.
-Look for a package named `printer-driver-brlaser`.
+Download `brlaser-<version>.pkg` from the
+[releases page](../../releases) (or from the `brlaser-macos-pkg` artifact of
+the latest CI run) and install it:
 
-You'll also need Ghostscript, in case that's not installed
-automatically.
+    sudo installer -pkg brlaser-6.0.0.pkg -target /
 
-Once brlaser is installed, you can add your printer using the usual
-CUPS interface.
+The package is not signed, so double-clicking it shows an "unidentified
+developer" warning; use the command above, or right-click the file and pick
+Open.
+
+Then open System Settings > Printers & Scanners, click "Add Printer…",
+select your printer, and under "Use" choose "Select Software…" and pick the
+entry ending in "using brlaser v6" (for example "Brother HL-L2320D series,
+using brlaser v6").
+
+The package installs only:
+
+* `/Library/Printers/brlaser/filter/rastertobrlaser` (the CUPS filter, a
+  universal binary for Apple Silicon and Intel Macs)
+* `/Library/Printers/PPDs/Contents/Resources/brlaser/*.ppd.gz` (one PPD per
+  printer model)
+
+Run `macos/uninstall.sh` to remove it again.
+
+### Building on macOS
+
+You need the Xcode command line tools and [rustup](https://rustup.rs).
+
+    ./macos/install.sh      # build and install directly, or
+    ./macos/build-pkg.sh    # build dist/brlaser-<version>.pkg
+
+Recent macOS versions don't allow installing anything into
+`/usr/libexec/cups/filter`, so the PPDs in `macos/ppd/` refer to the filter
+by its absolute path under `/Library/Printers`. They are generated from
+`brlaser.drv.in` with `macos/gen-ppds.sh`.
 
 
-Building from source
---------------------
+Installation on Linux
+---------------------
 
-To compile brlaser you'll need CMake and the CUPS development packages
-(libcups2-dev, libcupsimage2-dev or similar).
+Many distributions ship the original C++ driver as `printer-driver-brlaser`,
+which is the easiest option there. To use this version instead:
 
-Get the code by cloning the git repo <!-- or downloading the [latest
-release] -->. Compile and install with these commands:
+    cargo build --release
+    sudo install -m 755 target/release/rastertobrlaser "$(cups-config --serverbin)/filter/"
+    sed -e 's/@CMAKE_PROJECT_NAME@/brlaser/; s/@BRLASER_VERSION@/6/g' brlaser.drv.in \
+      | sudo tee "$(cups-config --datadir)/drv/brlaser.drv" >/dev/null
 
-    cmake .
-    make
-    sudo make install
+You'll also need Ghostscript, in case that's not installed automatically.
 
-It might be needed to restart CUPS after this.
 
-[latest release]: https://github.com/pdewacht/brlaser/releases/latest
+Development
+-----------
+
+    cargo test --release
+
+The code is laid out like the original:
+
+* `src/line.rs`, `src/block.rs`, `src/job.rs`: the Brother raster encoder
+* `src/raster.rs`: a small reader for CUPS raster (v1, v2, v3 and PWG), so
+  the filter doesn't need libcups
+* `src/bin/rastertobrlaser.rs`: the CUPS filter
+* `src/bin/brdecode.rs`: debugging tool that turns printer data back into
+  PBM images
+
+`tests/golden.rs` checks the filter against output recorded from the C++
+driver. `tools/compare-with-upstream.sh` builds the C++ driver and compares
+the two on randomly generated rasters (needs cmake and libcups headers).
 
 
 Copyright
 ---------
 
-Copyright © 2013 Peter De Wachter
+Copyright © 2013 Peter De Wachter\
+Rust port copyright © 2026 the brlaser contributors
 
 brlaser is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by

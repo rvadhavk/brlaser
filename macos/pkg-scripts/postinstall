@@ -1,0 +1,6 @@
+#!/bin/sh
+# CUPS refuses filters that aren't owned by root or are group/world writable.
+chown -R root:wheel /Library/Printers/brlaser
+chmod 755 /Library/Printers/brlaser /Library/Printers/brlaser/filter \
+          /Library/Printers/brlaser/filter/rastertobrlaser
+exit 0

@@ -1,0 +1,26 @@
+[package]
+name = "brlaser"
+version = "6.0.0"
+edition = "2021"
+license = "GPL-2.0-or-later"
+description = "CUPS raster filter for Brother laser printers (Rust port of brlaser)"
+repository = "https://github.com/pdewacht/brlaser"
+rust-version = "1.70"
+default-run = "rastertobrlaser"
+
+[dependencies]
+libc = "0.2"
+
+[[bin]]
+name = "rastertobrlaser"
+path = "src/bin/rastertobrlaser.rs"
+
+[[bin]]
+name = "brdecode"
+path = "src/bin/brdecode.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
