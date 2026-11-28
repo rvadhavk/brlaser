@@ -1,0 +1,46 @@
+diff --git a/src/job.cc b/src/job.cc
+index fa6fb43..2cb9042 100644
+--- a/src/job.cc
++++ b/src/job.cc
+@@ -61,7 +61,8 @@ void job::write_page_header() {
+     fprintf(out_, "@PJL SET RESOLUTION = %d\n", page_params_.resolution);
+   } else {
+     fprintf(out_, "@PJL SET RAS1200MODE = TRUE\n");
+-    fprintf(out_, "@PJL SET RESOLUTION = 600\n");
++    fprintf(out_, "@PJL SET RESOLUTION = %d\n",
++            page_params_.native1200 ? 1200 : 600);
+   }
+   fprintf(out_, "@PJL SET ECONOMODE = %s\n",
+           page_params_.economode ? "ON" : "OFF");
+diff --git a/src/job.h b/src/job.h
+index bd7a83b..9ab84dd 100644
+--- a/src/job.h
++++ b/src/job.h
+@@ -28,6 +28,7 @@ struct page_params {
+   int resolution;
+   bool duplex;
+   bool economode;
++  bool native1200;
+   std::string sourcetray;
+   std::string mediatype;
+   std::string papersize;
+@@ -37,6 +38,7 @@ struct page_params {
+       && resolution == o.resolution
+       && duplex == o.duplex
+       && economode == o.economode
++      && native1200 == o.native1200
+       && sourcetray == o.sourcetray
+       && mediatype == o.mediatype
+       && papersize == o.papersize;
+diff --git a/src/main.cc b/src/main.cc
+index d6232b4..9b6266b 100644
+--- a/src/main.cc
++++ b/src/main.cc
+@@ -109,6 +109,7 @@ page_params build_page_params(const cups_page_header2_t &header) {
+   p.num_copies = header.NumCopies;
+   p.resolution = header.HWResolution[0];
+   p.economode = header.cupsInteger[10];
++  p.native1200 = header.cupsInteger[13] == 1;
+   p.mediatype = header.MediaType;
+   p.duplex = header.Duplex;
+ 

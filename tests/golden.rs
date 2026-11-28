@@ -1,7 +1,8 @@
 // Byte-for-byte comparison against output of the original C++ brlaser.
 //
 // Each tests/fixtures/NAME.ras is a CUPS raster file; NAME.prn is what the
-// C++ rastertobrlaser (upstream v6) printed for it when run as
+// C++ rastertobrlaser (upstream master with tools/upstream-patches/ applied)
+// printed for it when run as
 //   rastertobrlaser 7 rajeev "Fixture NAME" 1 "" NAME.ras
 // tools/compare-with-upstream.sh regenerates these and runs a larger
 // randomised comparison.

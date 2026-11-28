@@ -30,6 +30,11 @@ pub struct PageParams {
     pub resolution: i32,
     pub duplex: bool,
     pub economode: bool,
+    /// How to ask for 1200 dpi: false sends RESOLUTION = 600 with
+    /// RAS1200MODE (what upstream always did, right for older models);
+    /// true sends RESOLUTION = 1200, which newer L-series printers need or
+    /// they print the page twice too large.
+    pub native_1200: bool,
     pub sourcetray: Vec<u8>,
     pub mediatype: Vec<u8>,
     pub papersize: Vec<u8>,
@@ -103,7 +108,11 @@ impl<W: Write> Job<W> {
             writeln!(o, "@PJL SET RESOLUTION = {}", p.resolution)?;
         } else {
             o.write_all(b"@PJL SET RAS1200MODE = TRUE\n")?;
-            o.write_all(b"@PJL SET RESOLUTION = 600\n")?;
+            if p.native_1200 {
+                o.write_all(b"@PJL SET RESOLUTION = 1200\n")?;
+            } else {
+                o.write_all(b"@PJL SET RESOLUTION = 600\n")?;
+            }
         }
         writeln!(
             o,
@@ -128,9 +137,11 @@ impl<W: Write> Job<W> {
         o.write_all(b"\x1bE")?;
         write!(o, "\x1b&l{}X", p.num_copies.max(1))?;
 
-        if p.duplex {
-            o.write_all(b"\x1b&l2S")?;
-        }
+        // Always state the duplex mode. Some printers (HL-L2350DW,
+        // DCP-L2510D) otherwise keep duplexing after an earlier duplex job,
+        // printing garbage on the back of every sheet. Brother's own driver
+        // sends ESC&l0S too. Upstream C++ sends nothing for simplex.
+        o.write_all(if p.duplex { b"\x1b&l2S" } else { b"\x1b&l0S" })?;
         Ok(())
     }
 
@@ -264,14 +275,57 @@ mod tests {
     }
 
     #[test]
-    fn simplex_pages_have_no_duplex_command() {
+    fn simplex_pages_send_simplex_command() {
         let mut j = Job::new(Vec::new(), b"s");
         j.encode_page(&page(false), 1, 4, |b| {
             b.fill(1);
             true
         })
         .unwrap();
-        assert_eq!(count(&j.finish().unwrap(), b"\x1b&l2S"), 0);
+        let out = j.finish().unwrap();
+        assert_eq!(count(&out, b"\x1b&l2S"), 0);
+        assert_eq!(count(&out, b"\x1b&l0S"), 1);
+        let header_end = out.windows(8).position(|w| w == b"\x1b*b1030m").unwrap();
+        assert!(out[..header_end].ends_with(b"\x1bE\x1b&l1X\x1b&l0S"));
+    }
+
+    #[test]
+    fn resolution_1200_modes() {
+        for (native, expect) in [
+            (false, &b"RESOLUTION = 600\n"[..]),
+            (true, b"RESOLUTION = 1200\n"),
+        ] {
+            let mut j = Job::new(Vec::new(), b"r");
+            let p = PageParams {
+                resolution: 1200,
+                native_1200: native,
+                ..page(false)
+            };
+            j.encode_page(&p, 1, 4, |b| {
+                b.fill(1);
+                true
+            })
+            .unwrap();
+            let out = j.finish().unwrap();
+            assert_eq!(count(&out, b"@PJL SET RAS1200MODE = TRUE\n"), 1);
+            assert_eq!(count(&out, expect), 1);
+        }
+        // The flag has no effect at other resolutions.
+        let mut j = Job::new(Vec::new(), b"r");
+        let p = PageParams {
+            native_1200: true,
+            ..page(false)
+        };
+        j.encode_page(&p, 1, 4, |b| {
+            b.fill(1);
+            true
+        })
+        .unwrap();
+        let out = j.finish().unwrap();
+        assert_eq!(
+            count(&out, b"RAS1200MODE = FALSE\n@PJL SET RESOLUTION = 600\n"),
+            1
+        );
     }
 
     #[test]
@@ -287,5 +341,6 @@ mod tests {
         let out = j.finish().unwrap();
         assert_eq!(count(&out, b"@PJL ENTER LANGUAGE = PCL"), 3);
         assert_eq!(count(&out, b"\x1b&l2S"), 1);
+        assert_eq!(count(&out, b"\x1b&l0S"), 2);
     }
 }

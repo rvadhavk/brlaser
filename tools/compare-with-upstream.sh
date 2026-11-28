@@ -3,6 +3,11 @@
 # with the Rust filter on randomly generated rasters (and refresh the golden
 # fixtures with --update-fixtures). Needs: git, cmake, a C++ compiler,
 # libcups development files (cups-config), cargo.
+#
+# The Rust filter deliberately differs from upstream in a few places (see
+# ChangeLog). Each difference has a patch in tools/upstream-patches/ that
+# makes the C++ driver do the same thing, and those patches are applied
+# before building, so this still checks every other byte.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 work=${WORK:-$(mktemp -d)}
@@ -13,6 +18,9 @@ rust="$here/target/release/rastertobrlaser"
 
 if [ ! -x "$work/build/rastertobrlaser" ]; then
   git clone -q https://github.com/pdewacht/brlaser "$work/upstream"
+  for p in "$here"/tools/upstream-patches/*.patch; do
+    [ -e "$p" ] && git -C "$work/upstream" apply "$p"
+  done
   cmake -S "$work/upstream" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >/dev/null
   cmake --build "$work/build" --target rastertobrlaser >/dev/null
 fi
